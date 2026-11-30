@@ -235,6 +235,19 @@ async def _cleanup() -> None:
           f"{out.jobs_deleted} job logs (older than {settings.retention_jobs_days} days)")  # fmt: skip
 
 
+async def _ai_security_classify() -> None:
+    """Classify every pending CVE for the AI API security page now (otherwise done hourly in batches)."""
+    from app.ai_security import classify_pending
+
+    engine = create_engine(get_settings())
+    total = 0
+    async with create_session_factory(engine)() as s:
+        while n := await classify_pending(s):
+            total += n
+    await engine.dispose()
+    print(f"classified: {total} vulnerabilities")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -251,6 +264,7 @@ def main() -> None:
     p = sub.add_parser("reanalyse", help="Analyse one item again now (CVE id, item id or canonical key)")
     p.add_argument("target")
     sub.add_parser("cleanup", help="Delete inactive Skills Radar entries and old job logs now")
+    sub.add_parser("ai-security-classify", help="Tag pending CVEs with AI components and attack types now")
     args = parser.parse_args()
     if args.cmd == "create-admin":
         asyncio.run(_create_admin(args.email, args.full_name))
@@ -264,6 +278,8 @@ def main() -> None:
         raise SystemExit(asyncio.run(_ai_analyze(args.limit, args.llm_limit)))
     elif args.cmd == "cleanup":
         asyncio.run(_cleanup())
+    elif args.cmd == "ai-security-classify":
+        asyncio.run(_ai_security_classify())
     elif args.cmd == "reanalyse":
         raise SystemExit(asyncio.run(_reanalyse(args.target)))
 

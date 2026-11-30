@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -185,6 +186,8 @@ class SecurityVulnerability(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_security_vulnerabilities_severity", "severity"),
         Index("ix_security_vulnerabilities_cvss", "cvss_score"),
         Index("ix_security_vulnerabilities_modified", "last_modified_at"),
+        Index("ix_security_vulnerabilities_ai_components", "ai_components", postgresql_using="gin"),
+        Index("ix_security_vulnerabilities_ai_class_version", "ai_class_version"),
     )
 
     article_id: Mapped[uuid.UUID | None] = _article_fk()
@@ -206,6 +209,12 @@ class SecurityVulnerability(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     last_modified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When AI Pulse last read this CVE from an official source (NVD, KEV, vendor advisory).
     last_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # AI API security (app/ai_security): AI components affected, attack types, why each matched, and the
+    # rules version that produced them (null or older = classified again by the hourly task).
+    ai_components: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list, server_default="{}")
+    ai_attack_types: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list, server_default="{}")
+    ai_match: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    ai_class_version: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class Incident(Base, UUIDPrimaryKeyMixin, TimestampMixin):

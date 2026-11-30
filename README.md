@@ -31,6 +31,9 @@ an AI wrote is always labelled and kept apart from the facts.
 - **Skills Radar:** new MCP servers, Claude Code plugins and Agent Skills from the official MCP Registry
   and Anthropic's marketplaces, with install commands built from each listing, the technologies they
   cover, and an on-demand AI explanation of what each one is good for ([SKILLS.md](docs/SKILLS.md)).
+- **AI API Security:** vulnerabilities in AI APIs, SDKs, model servers and agent tools (OpenAI, Anthropic,
+  Ollama, vLLM, LangChain, MCP…), with the official fix and how to prevent each kind of attack, from the
+  OWASP LLM and API Security Top 10s with links ([AI_SECURITY.md](docs/AI_SECURITY.md)).
 - **Watchlist:** everything new about the models, frameworks, providers and repositories you follow, with
   a notification when one of them has a new release.
 - **Learn:**
@@ -149,7 +152,7 @@ deterministic analysis, ranking and keyword search still work.
 | [e2e/README.md](e2e/README.md) | browser end-to-end tests (Playwright + axe-core) and how to run them |
 | [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | final audit: verified features, fixed bugs, test results, security findings, limitations, credentials |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | suggestions for later: AI on small local models, operations, features, tests to add |
-| [docs/INGESTION.md](docs/INGESTION.md) · [docs/AI.md](docs/AI.md) · [docs/RADAR.md](docs/RADAR.md) · [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) · [docs/SKILLS.md](docs/SKILLS.md) | module guides |
+| [docs/INGESTION.md](docs/INGESTION.md) · [docs/AI.md](docs/AI.md) · [docs/RADAR.md](docs/RADAR.md) · [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) · [docs/SKILLS.md](docs/SKILLS.md) · [docs/AI_SECURITY.md](docs/AI_SECURITY.md) | module guides |
 
 ## Tests and checks
 

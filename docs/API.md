@@ -85,13 +85,14 @@ Module guides with field-level detail:
 - [INGESTION.md](INGESTION.md): sources, connectors and jobs;
 - [AI.md](AI.md): analysis, search, Ask AI Pulse and briefings;
 - [RADAR.md](RADAR.md): bugs, incidents, vulnerabilities and alerts;
+- [AI_SECURITY.md](AI_SECURITY.md): vulnerabilities in AI components, with OWASP prevention guidance;
 - [NOTIFICATIONS.md](NOTIFICATIONS.md): briefings, notifications and preferences.
 
 The table below is regenerated from the code with `cd backend && python ../scripts/build-api-docs.py`.
 
 <!-- BEGIN GENERATED ENDPOINTS -->
 
-95 operations, generated from the OpenAPI schema.
+98 operations, generated from the OpenAPI schema.
 
 ### health
 
@@ -273,6 +274,14 @@ The table below is regenerated from the code with `cd backend && python ../scrip
 | `GET` | `/api/v1/admin/users` | List Users | admin |
 | `GET` | `/api/v1/admin/users/{user_id}` | Get User | admin |
 | `PATCH` | `/api/v1/admin/users/{user_id}` | Change a user's role or active status (audited) | admin |
+
+### ai-security
+
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/ai-security/facets` | Ai Security Facets | public |
+| `GET` | `/api/v1/ai-security/guide` | Ai Security Guide | public |
+| `GET` | `/api/v1/ai-security/vulnerabilities` | List Ai Vulnerabilities | public |
 
 ### learning
 
