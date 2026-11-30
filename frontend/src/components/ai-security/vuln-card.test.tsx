@@ -47,7 +47,7 @@ describe("AISecurityCard", () => {
     expect(screen.getByText(/OWASP API7:2023 Server Side Request Forgery/)).toBeInTheDocument();
     expect(screen.getByText("Disable HTTP redirects.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /NVD/ })).toHaveAttribute("href", v.nvd_url);
-    expect(screen.getByRole("link", { name: /^github\.com/ })).toHaveAttribute("href", "https://github.com/advisories/GHSA-x");
+    expect(screen.getByRole("link", { name: "github.com" })).toHaveAttribute("href", "https://github.com/advisories/GHSA-x");
   });
 
   it("collects guidance once per CVE and hides unsafe links", () => {
