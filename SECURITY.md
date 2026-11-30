@@ -108,6 +108,8 @@ that a cache outage does not take the whole service down.
   - `DEBUG=true`, `EXPOSE_RESET_TOKEN=true`;
   - wildcard or plain-http CORS origins.
 - AI provider keys are environment configuration only. The admin console shows whether a key is set, never its value.
+- `app.cli create-admin` asks for the password twice and explains a rejected one without printing it (it
+  used to appear in the validation traceback). `ADMIN_PASSWORD` is tried once, for scripts.
 - CI secrets live in GitHub *environments* (`staging`, `production`) with required reviewers. Workflows
   default to `contents: read`, and jobs request extra permissions explicitly. The deploy job uses a
   deploy-only SSH key, a pinned host key and a short-lived registry token.
