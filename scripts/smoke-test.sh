@@ -81,12 +81,21 @@ ok "authenticated /me, anonymous 401"
 [[ "$(code -H "Authorization: Bearer $token" "$BASE/api/v1/admin/system/health")" == 403 ]] || fail "admin route for a user"
 ok "RBAC: admin routes refuse regular users"
 
-limited=0
-for _ in $(seq 1 15); do
-  c="$(code -H 'content-type: application/json' -d '{"email":"nobody@example.com","password":"wrong-password-1"}' "$BASE/api/v1/auth/login")"
+# The auth limit (RATE_LIMIT_AUTH, 10/minute by default) counts per fixed minute: 25 attempts cannot all fit
+# under the limit even when a new minute starts during the loop.
+limited=0 seen=()
+for _ in $(seq 1 25); do
+  c="$(code -H 'content-type: application/json' -d '{"email":"nobody@example.com","password":"wrong-password-1"}' "$BASE/api/v1/auth/login")" || true
+  seen+=("$c")
   [[ "$c" == 429 ]] && { limited=1; break; }
 done
-[[ "$limited" == 1 ]] || fail "login is not rate limited"
+if [[ "$limited" != 1 ]]; then
+  echo "     answers to 25 failed logins: $(printf '%s\n' "${seen[@]}" | sort | uniq -c | awk '{printf "%s x%s  ", $2, $1}')" >&2
+  if command -v docker >/dev/null && "${COMPOSE[@]}" logs --since 5m api 2>/dev/null | grep -q rate_limit_backend_unavailable; then
+    fail "login is not rate limited: the API cannot reach Redis, so the limiter lets everything through (docker compose logs --tail 50 api redis)"
+  fi
+  fail "login is not rate limited (RATE_LIMIT_ENABLED and RATE_LIMIT_AUTH in .env?)"
+fi
 ok "login rate limited (429)"
 
 [[ "$(code "$BASE/metrics")" != 200 ]] || fail "/metrics must not be public"
