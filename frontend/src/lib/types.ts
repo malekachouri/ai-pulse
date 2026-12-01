@@ -927,3 +927,66 @@ export interface SkillExplanation {
   listing_version: string | null;
   llm_available: boolean;
 }
+
+// ---- AI API security ----
+export interface AISecurityTag {
+  id: string;
+  label: string;
+  /** Why it matched: an affected package or product, a CWE, or a phrase in the description. */
+  why: string;
+  /** "description" is a mention only: the CVE may be about another product. */
+  match: "package" | "product" | "cwe" | "description";
+}
+
+export interface AISecurityVuln {
+  id: string;
+  article_id: string | null;
+  cve_id: string;
+  description: string | null;
+  cvss_score: number | null;
+  cvss_version: string | null;
+  severity: Severity;
+  cwe_ids: string[];
+  known_exploited: boolean;
+  kev_due_date: string | null;
+  patch_available: boolean | null;
+  remediation: string | null;
+  published_at: string | null;
+  last_modified_at: string | null;
+  nvd_url: string;
+  references: { url: string; source?: string; tags?: string[] }[];
+  components: AISecurityTag[];
+  attack_types: AISecurityTag[];
+  affected: { name: string; vulnerable: string | null; patched: string | null; source: string }[];
+}
+
+export interface AISecurityFacetCount {
+  id: string;
+  label: string;
+  count: number;
+}
+
+export interface AISecurityFacets {
+  total: number;
+  known_exploited: number;
+  critical_or_high: number;
+  new_last_30_days: number;
+  pending_classification: number;
+  components: AISecurityFacetCount[];
+  attack_types: AISecurityFacetCount[];
+}
+
+export interface AISecurityGuidance {
+  id: string;
+  title: string;
+  url: string;
+  steps: string[];
+}
+
+export interface AISecurityGuide {
+  source: string;
+  general: string[];
+  guidance: AISecurityGuidance[];
+  attack_types: { id: string; label: string; summary: string; cwes: string[]; guidance: string[] }[];
+  components: { id: string; label: string; group: string }[];
+}

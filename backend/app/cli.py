@@ -16,8 +16,12 @@ import asyncio
 import getpass
 import os
 import re
+import sys
 import uuid
+from collections.abc import Callable
 from typing import TYPE_CHECKING
+
+from pydantic import ValidationError
 
 from app.core.config import get_settings
 from app.db.session import create_engine, create_session_factory
@@ -35,9 +39,46 @@ if TYPE_CHECKING:
 _CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
 
 
-async def _create_admin(email: str, full_name: str | None) -> None:
-    password = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Admin password: ")
-    req = RegisterRequest(email=email, password=password, full_name=full_name)  # validates strength
+RULES_HINT = "at least 12 characters, with 3 of: lowercase, uppercase, digit, symbol"
+
+
+def _problems(exc: ValidationError) -> list[str]:
+    """Validation messages without the rejected values: a password must never be printed."""
+    out = []
+    for e in exc.errors(include_input=False, include_url=False):
+        field = ".".join(str(x) for x in e["loc"])
+        out.append(f"{field}: {e['msg'].removeprefix('Value error, ')}")
+    return out
+
+
+def read_admin(
+    email: str, full_name: str | None, prompt: Callable[[str], str] = getpass.getpass,
+    env_password: str | None = None, attempts: int = 3,
+) -> RegisterRequest | None:  # fmt: skip
+    """Ask for the password twice until it meets the rules; ADMIN_PASSWORD is tried once, no prompt."""
+    for _ in range(1 if env_password else attempts):
+        if env_password:
+            password = env_password
+        else:
+            password = prompt(f"Admin password ({RULES_HINT}): ")
+            if prompt("Repeat the password: ") != password:
+                print("The two passwords differ. Try again.", file=sys.stderr)
+                continue
+        try:
+            return RegisterRequest(email=email, password=password, full_name=full_name)  # validates strength
+        except ValidationError as exc:
+            for problem in _problems(exc):
+                print(problem, file=sys.stderr)
+            if any(not p.startswith("password") for p in _problems(exc)):
+                return None  # the e-mail address is wrong: asking for another password will not help
+    return None
+
+
+async def _create_admin(email: str, full_name: str | None) -> int:
+    req = read_admin(email, full_name, env_password=os.environ.get("ADMIN_PASSWORD"))
+    if req is None:
+        print("No account created.", file=sys.stderr)
+        return 2
     settings = get_settings()
     engine = create_engine(settings)
     async with create_session_factory(engine)() as session:
@@ -47,6 +88,7 @@ async def _create_admin(email: str, full_name: str | None) -> None:
         await session.commit()
         print(f"Created admin {user.email} ({user.id})")
     await engine.dispose()
+    return 0
 
 
 async def _list_sources() -> None:
@@ -235,6 +277,19 @@ async def _cleanup() -> None:
           f"{out.jobs_deleted} job logs (older than {settings.retention_jobs_days} days)")  # fmt: skip
 
 
+async def _ai_security_classify() -> None:
+    """Classify every pending CVE for the AI API security page now (otherwise done hourly in batches)."""
+    from app.ai_security import classify_pending
+
+    engine = create_engine(get_settings())
+    total = 0
+    async with create_session_factory(engine)() as s:
+        while n := await classify_pending(s):
+            total += n
+    await engine.dispose()
+    print(f"classified: {total} vulnerabilities")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -251,9 +306,10 @@ def main() -> None:
     p = sub.add_parser("reanalyse", help="Analyse one item again now (CVE id, item id or canonical key)")
     p.add_argument("target")
     sub.add_parser("cleanup", help="Delete inactive Skills Radar entries and old job logs now")
+    sub.add_parser("ai-security-classify", help="Tag pending CVEs with AI components and attack types now")
     args = parser.parse_args()
     if args.cmd == "create-admin":
-        asyncio.run(_create_admin(args.email, args.full_name))
+        raise SystemExit(asyncio.run(_create_admin(args.email, args.full_name)))
     elif args.cmd == "sources":
         asyncio.run(_list_sources())
     elif args.cmd == "ingest":
@@ -264,6 +320,8 @@ def main() -> None:
         raise SystemExit(asyncio.run(_ai_analyze(args.limit, args.llm_limit)))
     elif args.cmd == "cleanup":
         asyncio.run(_cleanup())
+    elif args.cmd == "ai-security-classify":
+        asyncio.run(_ai_security_classify())
     elif args.cmd == "reanalyse":
         raise SystemExit(asyncio.run(_reanalyse(args.target)))
 

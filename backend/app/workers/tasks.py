@@ -272,3 +272,17 @@ def cleanup() -> dict[str, Any]:
         return {"skills_deleted": out.skills_deleted, "jobs_deleted": out.jobs_deleted}
 
     return _run(body)
+
+
+@celery_app.task(name="aipulse.ai_security_classify")
+def ai_security_classify() -> dict[str, Any]:
+    """Hourly: tag CVEs not yet classified, or classified by older rules, for the AI API security page."""
+    from app.ai_security import classify_pending
+
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
+        async with factory() as s:
+            n = await classify_pending(s)
+        log.info("ai_security_classified", count=n)
+        return {"classified": n}
+
+    return _run(body)

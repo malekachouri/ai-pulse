@@ -309,3 +309,22 @@ test("skills radar: install commands from the listing, baseline not counted as n
   await p.close();
 });
 
+
+test("AI API security: AI CVEs with why they matched, the official fix and OWASP prevention", async ({ browser }) => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await open(p, "/ai-security");
+  await expect(p.getByRole("heading", { name: "How to prevent AI API attacks" })).toBeVisible();
+  await p.getByRole("searchbox", { name: "Search CVE id or description" }).fill("CVE-2099-0103"); // live CVEs fill page 1
+  const card = p.getByRole("region", { name: "CVE-2099-0103" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Ollama", { exact: true })).toHaveAttribute("title", "Matched: affected package go/github.com/ollama/ollama");
+  await expect(card.getByText("Server-side request forgery", { exact: true })).toBeVisible();
+  await expect(card.getByText("9.9.9", { exact: true })).toBeVisible();
+  await card.getByText("How to prevent this kind of attack").click();
+  await expect(card.getByText(/OWASP API7:2023 Server Side Request Forgery/)).toBeVisible();
+  await expect(card.getByText("Disable HTTP redirects, and use a well-tested URL parser.")).toBeVisible();
+  // Not an AI component: the Kubernetes CVE stays on Security & CVEs only.
+  await p.getByRole("searchbox", { name: "Search CVE id or description" }).fill("CVE-2099-0101");
+  await expect(p.getByText("Nothing matches these filters")).toBeVisible();
+  await p.close();
+});
