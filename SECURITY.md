@@ -158,7 +158,10 @@ never be allowlisted. Current entries:
 |---|---|---|---|
 | [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) | `picomatch` (ReDoS on crafted glob patterns) | 2026-12-31 | every version affected, no fix released (2026-11-18); reached only through ESLint, Vite and Vitest, which read glob patterns from this repository's own configuration; `npm audit --omit=dev` finds 0 vulnerabilities |
 
-Base-image CVEs keep arriving after a release, so CI also rebuilds and re-scans every week. When a
+Base-image CVEs keep arriving after a release, so CI also rebuilds and re-scans every week. Official base
+images can lag behind their distribution's fixes, so every image installs the OS security updates while it
+builds (`apt-get upgrade` for the backend and PostgreSQL images, `apk upgrade` for the web image;
+`OS_UPGRADE=false` only for air-gapped builds without a package mirror). When a
 finding has no fix yet, Trivy's `--ignore-unfixed` keeps the gate actionable. Review the full report in
 code scanning, and do not add blanket ignores.
 
