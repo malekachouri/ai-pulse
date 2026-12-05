@@ -71,3 +71,23 @@ async def test_reanalyse_unknown_target_and_busy_pipeline(session_factory):
             )
         )
     assert n == 1
+
+
+def test_create_admin_never_prints_the_password(capsys):
+    """A rejected password is explained, asked again and never echoed (it used to appear in the traceback)."""
+    from app.cli import read_admin
+
+    answers = iter(
+        ["short-pw1", "short-pw1", "Malek-Pulse-2026", "different", "Malek-Pulse-2026", "Malek-Pulse-2026"]
+    )
+    req = read_admin("admin@example.com", None, prompt=lambda _: next(answers))
+    assert req is not None and req.password == "Malek-Pulse-2026"
+    err = capsys.readouterr().err
+    assert "at least 12 characters" in err and "differ" in err
+    assert "short-pw1" not in err and "Malek-Pulse-2026" not in err
+
+    assert read_admin("admin@example.com", None, prompt=lambda _: "malek123") is None  # three refusals
+    assert read_admin("admin@example.com", None, env_password="alllowercase-only") is None  # one try
+    assert read_admin("not-an-email", None, env_password="Malek-Pulse-2026") is None
+    err = capsys.readouterr().err
+    assert "malek123" not in err and "alllowercase-only" not in err and "3 of" in err and "email" in err

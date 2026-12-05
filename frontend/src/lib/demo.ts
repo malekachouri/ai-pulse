@@ -487,6 +487,21 @@ export async function demoFetch<T>(
         install: [{ label: "Install the plugin", command: "/plugin install demo-plugin@demo", notes: [] }] },
     ]));
   }
+  if (path === "/ai-security/guide")
+    return r({ source: "[DEMO] Fictional guidance (the real page shows OWASP)", general: ["DEMO-1"],
+      guidance: [{ id: "DEMO-1", title: "[DEMO] Example guidance", url: "https://example.com/guidance", steps: ["[DEMO] Fictional prevention step."] }],
+      attack_types: [{ id: "ssrf", label: "Server-side request forgery", summary: "[DEMO] Fictional summary.", cwes: ["CWE-918"], guidance: ["DEMO-1"] }],
+      components: [{ id: "ollama", label: "Ollama", group: "server" }] });
+  if (path === "/ai-security/facets")
+    return r({ total: 1, known_exploited: 0, critical_or_high: 1, new_last_30_days: 1, pending_classification: 0,
+      components: [{ id: "ollama", label: "Ollama", count: 1 }], attack_types: [{ id: "ssrf", label: "Server-side request forgery", count: 1 }] });
+  if (path === "/ai-security/vulnerabilities")
+    return r(page([{ id: "demo-ai-1", article_id: null, cve_id: "CVE-0000-0001", description: "[DEMO] Fictional SSRF in a model server.",
+      cvss_score: 8.1, cvss_version: "3.1", severity: "high", cwe_ids: ["CWE-918"], known_exploited: false, kev_due_date: null, patch_available: true,
+      remediation: "[DEMO] Fictional fix: upgrade.", published_at: iso(48), last_modified_at: iso(24), nvd_url: "https://example.com/cve",
+      references: [], components: [{ id: "ollama", label: "Ollama", why: "[DEMO] fictional match", match: "package" }],
+      attack_types: [{ id: "ssrf", label: "Server-side request forgery", why: "CWE-918", match: "cwe" }],
+      affected: [{ name: "demo/model-server", vulnerable: "< 1.0.0", patched: "1.0.0", source: "Demo" }] }]));
   if (path === "/briefings/weekly") return r([]);
   if (path === "/briefings/weekly/generate") throw new Error("Demo mode: weekly reports need the real API.");
   if (path.endsWith("/bug-intelligence") && art) {

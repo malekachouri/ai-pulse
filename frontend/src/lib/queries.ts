@@ -47,6 +47,9 @@ import type {
   SearchCapabilities,
   SearchResponse,
   SecurityStats,
+  AISecurityFacets,
+  AISecurityGuide,
+  AISecurityVuln,
   Skill,
   SkillFacets,
   SkillExplanation,
@@ -665,4 +668,17 @@ export function useGenerateWeeklyReport() {
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+}
+
+// ---- AI API security ----
+export function useAISecurityVulns(params: Params) {
+  return useQuery({ queryKey: ["ai-security", params], queryFn: () => api.get<Page<AISecurityVuln>>("/ai-security/vulnerabilities", params), placeholderData: keepPreviousData });
+}
+
+export function useAISecurityFacets() {
+  return useQuery({ queryKey: ["ai-security", "facets"], queryFn: () => api.get<AISecurityFacets>("/ai-security/facets"), staleTime: 60_000 });
+}
+
+export function useAISecurityGuide() {
+  return useQuery({ queryKey: ["ai-security", "guide"], queryFn: () => api.get<AISecurityGuide>("/ai-security/guide"), staleTime: Infinity });
 }

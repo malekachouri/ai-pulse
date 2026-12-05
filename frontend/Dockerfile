@@ -23,6 +23,15 @@ RUN npm run build
 FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# OS security updates on top of the base image: node:26-alpine can lag behind Alpine's fixes, and Trivy
+# blocks images with fixable HIGH/CRITICAL CVEs. OS_UPGRADE=false only for air-gapped builds without an
+# Alpine mirror. Optional build secret "build_ca" (TLS-inspecting proxy), used for this step only.
+ARG OS_UPGRADE=true
+RUN --mount=type=secret,id=build_ca,required=false set -eu; \
+    if [ "$OS_UPGRADE" = true ]; then \
+      if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+      apk upgrade --no-cache; \
+    fi
 # Runtime only needs `node`: drop npm/npx/corepack (and their bundled dependencies) from the image.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg \

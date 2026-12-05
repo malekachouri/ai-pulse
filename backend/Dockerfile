@@ -23,9 +23,23 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONFAULTHANDLER=1 \
     PYTHONPATH=/app \
     LOG_JSON=true
-# Unprivileged user with a fixed UID. OS patches come from rebuilding on the current base image
-# (Dependabot + scheduled CI builds), and Trivy blocks images with fixable HIGH/CRITICAL CVEs.
-# The base image's own pip (and what it vendors) is never used at runtime: remove it.
+# OS security updates on top of the base image: the official Python image can lag behind Debian's fixes,
+# and Trivy blocks images with fixable HIGH/CRITICAL CVEs. OS_UPGRADE=false only for air-gapped builds
+# without a Debian mirror. Optional build secret "build_ca" (TLS-inspecting proxy), as in infra/postgres.
+ARG OS_UPGRADE=true
+RUN --mount=type=secret,id=build_ca,required=false set -eu; \
+    if [ "$OS_UPGRADE" = true ]; then \
+    if [ -s /run/secrets/build_ca ]; then \
+      echo 'Acquire::https::CAInfo "/run/secrets/build_ca";' > /etc/apt/apt.conf.d/99build-ca; \
+      sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources; \
+    fi; \
+    apt-get update --error-on=any; \
+    DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade; \
+    rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99build-ca; \
+    sed -i 's|https://|http://|g' /etc/apt/sources.list.d/debian.sources; \
+    fi
+# Unprivileged user with a fixed UID. The base image's own pip (and what it vendors) is never used at
+# runtime: remove it.
 RUN python -m pip uninstall -y pip \
     && groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --home /app --shell /usr/sbin/nologin app
 COPY --from=builder /opt/venv /opt/venv

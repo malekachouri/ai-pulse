@@ -108,6 +108,8 @@ that a cache outage does not take the whole service down.
   - `DEBUG=true`, `EXPOSE_RESET_TOKEN=true`;
   - wildcard or plain-http CORS origins.
 - AI provider keys are environment configuration only. The admin console shows whether a key is set, never its value.
+- `app.cli create-admin` asks for the password twice and explains a rejected one without printing it (it
+  used to appear in the validation traceback). `ADMIN_PASSWORD` is tried once, for scripts.
 - CI secrets live in GitHub *environments* (`staging`, `production`) with required reviewers. Workflows
   default to `contents: read`, and jobs request extra permissions explicitly. The deploy job uses a
   deploy-only SSH key, a pinned host key and a short-lived registry token.
@@ -156,7 +158,10 @@ never be allowlisted. Current entries:
 |---|---|---|---|
 | [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) | `picomatch` (ReDoS on crafted glob patterns) | 2026-12-31 | every version affected, no fix released (2026-11-18); reached only through ESLint, Vite and Vitest, which read glob patterns from this repository's own configuration; `npm audit --omit=dev` finds 0 vulnerabilities |
 
-Base-image CVEs keep arriving after a release, so CI also rebuilds and re-scans every week. When a
+Base-image CVEs keep arriving after a release, so CI also rebuilds and re-scans every week. Official base
+images can lag behind their distribution's fixes, so every image installs the OS security updates while it
+builds (`apt-get upgrade` for the backend and PostgreSQL images, `apk upgrade` for the web and Redis images;
+`OS_UPGRADE=false` only for air-gapped builds without a package mirror). When a
 finding has no fix yet, Trivy's `--ignore-unfixed` keeps the gate actionable. Review the full report in
 code scanning, and do not add blanket ignores.
 

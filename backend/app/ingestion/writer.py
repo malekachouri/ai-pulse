@@ -18,6 +18,7 @@ from sqlalchemy import literal_column, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import ai_security
 from app.ingestion.normalized import NormalizedItem
 from app.ingestion.text import canonical_url
 from app.models import (
@@ -251,6 +252,7 @@ class ItemWriter:
         if v.article_id is None and article_id is not None:
             v.article_id = article_id
         v.last_verified_at = self.now  # just re-read from an official source
+        ai_security.apply(v)  # AI components and attack types (app/ai_security), from the merged facts
         after = json.dumps(
             [
                 v.cvss_score,
