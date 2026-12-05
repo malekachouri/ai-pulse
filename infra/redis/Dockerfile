@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Redis 7 as Celery broker / result backend, rate-limit and telemetry store.
 # Password comes from REDIS_PASSWORD_FILE (Docker secret); runs as the unprivileged "redis" user.
-FROM redis:8.10-alpine
+FROM redis:8.12-alpine
 LABEL org.opencontainers.image.title="ai-pulse-redis"
 # OS security updates on top of the base image: redis:*-alpine can lag behind Alpine's fixes, and Trivy
 # blocks images with fixable HIGH/CRITICAL CVEs. OS_UPGRADE=false only for air-gapped builds without an
