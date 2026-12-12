@@ -26,8 +26,12 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # OS security updates on top of the base image: node:26-alpine can lag behind Alpine's fixes, and Trivy
 # blocks images with fixable HIGH/CRITICAL CVEs. OS_UPGRADE=false only for air-gapped builds without an
 # Alpine mirror. Optional build secret "build_ca" (TLS-inspecting proxy), used for this step only.
+# SECURITY_UPDATES_DATE (CI and scripts/update.sh pass today's date) makes this step rerun at least once a day:
+# otherwise a build cache keeps an old upgrade layer for as long as the base image does not change.
 ARG OS_UPGRADE=true
+ARG SECURITY_UPDATES_DATE=
 RUN --mount=type=secret,id=build_ca,required=false set -eu; \
+    echo "OS security updates (${SECURITY_UPDATES_DATE:-no date given})"; \
     if [ "$OS_UPGRADE" = true ]; then \
       if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
       apk upgrade --no-cache; \

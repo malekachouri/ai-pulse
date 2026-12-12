@@ -161,7 +161,9 @@ never be allowlisted. Current entries:
 Base-image CVEs keep arriving after a release, so CI also rebuilds and re-scans every week. Official base
 images can lag behind their distribution's fixes, so every image installs the OS security updates while it
 builds (`apt-get upgrade` for the backend and PostgreSQL images, `apk upgrade` for the web and Redis images;
-`OS_UPGRADE=false` only for air-gapped builds without a package mirror). When a
+`OS_UPGRADE=false` only for air-gapped builds without a package mirror). CI, the release workflow and
+`scripts/update.sh` pass today's date as `SECURITY_UPDATES_DATE`, so that step reruns at least once a day:
+without it, the build cache kept an old upgrade layer as long as the base image did not change. When a
 finding has no fix yet, Trivy's `--ignore-unfixed` keeps the gate actionable. Review the full report in
 code scanning, and do not add blanket ignores.
 

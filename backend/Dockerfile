@@ -26,8 +26,12 @@ ENV PATH="/opt/venv/bin:$PATH" \
 # OS security updates on top of the base image: the official Python image can lag behind Debian's fixes,
 # and Trivy blocks images with fixable HIGH/CRITICAL CVEs. OS_UPGRADE=false only for air-gapped builds
 # without a Debian mirror. Optional build secret "build_ca" (TLS-inspecting proxy), as in infra/postgres.
+# SECURITY_UPDATES_DATE (CI and scripts/update.sh pass today's date) makes this step rerun at least once a day:
+# otherwise a build cache keeps an old upgrade layer for as long as the base image does not change.
 ARG OS_UPGRADE=true
+ARG SECURITY_UPDATES_DATE=
 RUN --mount=type=secret,id=build_ca,required=false set -eu; \
+    echo "OS security updates (${SECURITY_UPDATES_DATE:-no date given})"; \
     if [ "$OS_UPGRADE" = true ]; then \
     if [ -s /run/secrets/build_ca ]; then \
       echo 'Acquire::https::CAInfo "/run/secrets/build_ca";' > /etc/apt/apt.conf.d/99build-ca; \
