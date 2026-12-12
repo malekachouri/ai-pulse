@@ -30,7 +30,10 @@ if [[ "${1:-}" != "--no-pull" ]]; then
 fi
 
 step "rebuilding and restarting (only what changed is rebuilt; the first build takes several minutes)"
-docker compose up -d --build --wait --wait-timeout 600
+# Today's date reruns each image's OS security-update step, which Docker's cache would otherwise keep as long
+# as the base image does not change (images then miss Debian/Alpine fixes published since the last full build).
+docker compose build --build-arg SECURITY_UPDATES_DATE="$(date -u +%F)"
+docker compose up -d --wait --wait-timeout 600
 
 step "checking the running app"
 ./scripts/smoke-test.sh ${SMOKE_URL:+"$SMOKE_URL"}

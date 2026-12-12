@@ -8,10 +8,14 @@ FROM pgvector/pgvector:0.8.7-pg16
 # OS_UPGRADE=false only for air-gapped builds without a Debian mirror; CI and releases keep the default.
 # curl (AWS SigV4 signing) is added for the backup service's offsite copies (infra/backup/offsite.sh); gpg is
 # already in the base image.
+# SECURITY_UPDATES_DATE (CI and scripts/update.sh pass today's date) makes this step rerun at least once a day:
+# otherwise a build cache keeps an old upgrade layer for as long as the base image does not change.
 ARG OS_UPGRADE=true
+ARG SECURITY_UPDATES_DATE=
 # Optional build secret "build_ca" (TLS-inspecting corporate proxy): apt then uses HTTPS mirrors with that CA
 # for the duration of this step only; the image keeps the standard Debian configuration.
 RUN --mount=type=secret,id=build_ca,required=false set -eu; \
+    echo "OS security updates (${SECURITY_UPDATES_DATE:-no date given})"; \
     if [ "$OS_UPGRADE" = true ]; then \
     if [ -s /run/secrets/build_ca ]; then \
       echo 'Acquire::https::CAInfo "/run/secrets/build_ca";' > /etc/apt/apt.conf.d/99build-ca; \
